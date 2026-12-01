@@ -804,6 +804,9 @@ class ExtractUtilsModule:
         if FileArgs.FIX_SONAME in file.args:
             return True
 
+        if FileArgs.REPLACE_APEX_PATHS in file.args:
+            return True
+
         if FileArgs.STRIP_DEBUG_SECTIONS in file.args:
             return True
 
@@ -821,6 +824,9 @@ class ExtractUtilsModule:
 
         if FileArgs.FIX_SONAME in file.args:
             blob_fixup().fix_soname().run(ctx, file, file_path)
+
+        if FileArgs.REPLACE_APEX_PATHS in file.args:
+            blob_fixup().replace_apex_paths().run(ctx, file, file_path)
 
         if FileArgs.STRIP_DEBUG_SECTIONS in file.args:
             blob_fixup().strip_debug_sections().run(ctx, file, file_path)
@@ -1076,19 +1082,22 @@ class ExtractUtilsModule:
             file,
             file_path,
             is_firmware,
+            kang=kang,
         )
 
         if not copied:
-            color_print(
-                f'{file.dst}: file not found',
-                color=Color.RED,
-            )
+            if file.apex is None:
+                msg = f'{file.dst}: file not found'
+            else:
+                missing_path = '/'.join(file.src_parts[1:])
+                msg = f'{missing_path}: file not found inside {file.apex.src}'
+            color_print(msg, color=Color.RED)
             return False
 
         if not allow_prohibited_files:
             check_prohibited_file(file.dst, file_path)
 
-        if kang:
+        if kang and file.apex is None:
             self.process_kanged_file(
                 file,
                 file_path,

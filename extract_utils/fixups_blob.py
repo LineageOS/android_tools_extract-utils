@@ -191,6 +191,34 @@ class blob_fixup:
     def fix_soname(self) -> blob_fixup:
         return self.call(self.fix_soname_impl)
 
+    def replace_apex_paths_impl(
+        self,
+        ctx: BlobFixupCtx,
+        file: File,
+        file_path: str,
+        *args: Any,
+        **kwargs: Any,
+    ):
+        apex = file.apex
+        if apex is None:
+            raise ValueError(
+                f'{file.dst}: REPLACE_APEX_PATHS requires an APEX block'
+            )
+
+        apex_name = apex.root.removesuffix('.signed')
+        paths = (f'/apex/{apex_name}', f'/apex/{apex.basename}', f'/{apex.src}')
+        pattern = '|'.join(re.escape(p) for p in paths)
+        self.regex_replace_impl(
+            rf'(?<![\w./-])(?:{pattern})(?![\w.@-])',
+            f'/{file.partition}',
+            ctx,
+            file,
+            file_path,
+        )
+
+    def replace_apex_paths(self) -> blob_fixup:
+        return self.call(self.replace_apex_paths_impl)
+
     def __get_patches(self, ctx: BlobFixupCtx, module_patches_path: str):
         patches_path = path.join(ctx.module_dir, module_patches_path)
 

@@ -18,6 +18,8 @@ extract_utils_dir = path.realpath(path.join(script_dir, '..'))
 sdat2img_path = path.join(extract_utils_dir, 'sdat2img.py')
 
 binaries_dir = path.join(android_root, 'prebuilts/extract-tools/linux-x86/bin')
+deapexer_path = path.join(binaries_dir, 'deapexer')
+debugfs_static_path = path.join(binaries_dir, 'debugfs_static')
 ota_extractor_path = path.join(binaries_dir, 'ota_extractor')
 stripzip_path = path.join(binaries_dir, 'stripzip')
 
@@ -29,6 +31,11 @@ for version in patchelf_versions:
 
 build_tools_dir = path.join(android_root, 'prebuilts/build-tools/linux-x86/bin')
 brotli_path = path.join(build_tools_dir, 'brotli')
+
+kernel_build_tools_dir = path.join(
+    android_root, 'prebuilts/kernel-build-tools/linux-x86/bin'
+)
+fsck_erofs_path = path.join(kernel_build_tools_dir, 'fsck.erofs')
 
 
 common_binaries_dir = path.join(android_root, 'prebuilts/extract-tools/common')

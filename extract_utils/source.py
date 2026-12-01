@@ -10,24 +10,31 @@ import re
 import shutil
 import tempfile
 from abc import ABC, abstractmethod
-from contextlib import contextmanager, nullcontext, suppress
+from contextlib import closing, contextmanager, nullcontext, suppress
 from copy import copy
 from os import path
 from subprocess import SubprocessError
 from time import sleep
-from typing import List, Optional
+from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import urlparse
 
 from extract_utils.args import ArgsSource
 from extract_utils.extract import (
     ExtractCtx,
     apply_incremental_chain,
+    extract_apex,
     extract_dump,
     extract_image_file,
     reconstruct_firmware_images,
 )
 from extract_utils.file import File, FileArgs
-from extract_utils.utils import run_cmd, urlretrieve_resume
+from extract_utils.utils import (
+    Color,
+    color_print,
+    file_path_sha1,
+    run_cmd,
+    urlretrieve_resume,
+)
 
 
 class SourceCtx:
@@ -47,6 +54,18 @@ class SourceCtx:
 
 
 class Source(ABC):
+    def __init__(self):
+        self.__apex_dir: Optional[tempfile.TemporaryDirectory] = None
+        self.__apex_payloads: Dict[str, Optional[Tuple[str, str]]] = {}
+        self.__kanged_apex_paths: Set[str] = set()
+
+    def close(self):
+        if self.__apex_dir is not None:
+            self.__apex_dir.cleanup()
+            self.__apex_dir = None
+        self.__apex_payloads.clear()
+        self.__kanged_apex_paths.clear()
+
     @abstractmethod
     def _list_sub_path_file_rel_paths(self, sub_path: str) -> List[str]: ...
 
@@ -63,6 +82,63 @@ class Source(ABC):
         file: File,
         target_file_path: str,
     ) -> bool: ...
+
+    def __check_apex_hash(self, apex: File, archive_hash: str, kang: bool):
+        if not kang and apex.hash is not None and apex.hash != archive_hash:
+            raise ValueError(
+                f'{apex.src}: found hash {archive_hash}, expected {apex.hash}'
+            )
+
+    def __extract_apex(self, apex: File, kang: bool):
+        if self.__apex_dir is None:
+            self.__apex_dir = tempfile.TemporaryDirectory()
+
+        with tempfile.TemporaryDirectory(dir=self.__apex_dir.name) as temp_dir:
+            package_path = path.join(temp_dir, apex.basename)
+            if not self._copy_file_path(apex.src, package_path):
+                return None
+
+            archive_hash = file_path_sha1(package_path)
+            self.__check_apex_hash(apex, archive_hash, kang)
+            output_dir = tempfile.mkdtemp(dir=self.__apex_dir.name)
+            extract_apex(package_path, output_dir)
+            return output_dir, archive_hash
+
+    def __copy_apex_file(self, file: File, target_file_path: str, kang: bool):
+        apex = file.apex
+        assert apex is not None
+        apex_path = apex.src
+        if apex_path in self.__apex_payloads:
+            payload = self.__apex_payloads[apex_path]
+            if payload is not None:
+                self.__check_apex_hash(apex, payload[1], kang)
+        else:
+            payload = self.__extract_apex(apex, kang)
+            self.__apex_payloads[apex_path] = payload
+
+        if payload is None:
+            return False
+
+        payload_dir, archive_hash = payload
+
+        payload_dir = path.realpath(payload_dir)
+        file_path = path.realpath(path.join(payload_dir, *file.src_parts[1:]))
+        if path.commonpath((payload_dir, file_path)) != payload_dir:
+            return False
+
+        if not path.isfile(file_path):
+            return False
+
+        shutil.copy(file_path, target_file_path)
+        if kang:
+            apex.set_hash(archive_hash)
+            if apex_path not in self.__kanged_apex_paths:
+                self.__kanged_apex_paths.add(apex_path)
+                color_print(
+                    f'{apex_path}: kanged file pinned with hash {archive_hash}',
+                    color=Color.GREEN,
+                )
+        return True
 
     def _copy_file_to_path(
         self,
@@ -89,12 +165,17 @@ class Source(ABC):
         file: File,
         file_path: str,
         is_firmware: bool = False,
+        *,
+        kang: bool = False,
     ) -> bool:
         file_dir = path.dirname(file_path)
         os.makedirs(file_dir, exist_ok=True)
 
         if is_firmware:
             return self._copy_firmware(file, file_path)
+
+        if file.apex is not None:
+            return self.__copy_apex_file(file, file_path, kang)
 
         return self._copy_file_to_path(file, file_path)
 
@@ -149,6 +230,7 @@ class Source(ABC):
 
 class AdbSource(Source):
     def __init__(self):
+        super().__init__()
         self.__init_adb_connection()
         self.__slot_suffix = self.__get_slot_suffix()
 
@@ -223,6 +305,7 @@ class AdbSource(Source):
 
 class DiskSource(Source):
     def __init__(self, dump_dir: str):
+        super().__init__()
         self.dump_dir = dump_dir
 
     def _copy_firmware(self, file: File, target_file_path: str) -> bool:
@@ -475,6 +558,12 @@ def create_incremental_source(ctx: SourceCtx, extract_ctx: ExtractCtx):
 
 @contextmanager
 def create_source(ctx: SourceCtx, extract_ctx: ExtractCtx):
+    with _create_source(ctx, extract_ctx) as source, closing(source):
+        yield source
+
+
+@contextmanager
+def _create_source(ctx: SourceCtx, extract_ctx: ExtractCtx):
     source = ctx.source
 
     if isinstance(source, list):
