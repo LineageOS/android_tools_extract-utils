@@ -51,6 +51,8 @@ PAYLOAD_BIN_FILE_NAME = 'payload.bin'
 SUPER_PARTITION_NAME = 'super'
 SUPER_IMG_NAME = 'super.img'
 APPLIED_INCREMENTALS_FILE_NAME = '.applied_incrementals'
+EROFS_MAGIC = 0xE0F5E1E2.to_bytes(4, 'little')
+EROFS_MAGIC_OFFSET = 1024
 
 
 extract_fn_type = Callable[['ExtractCtx', str, str], Optional[str]]
@@ -148,8 +150,9 @@ def find_sparse_raw_paths(partition: str, input_path: str):
 
 
 def find_erofs_path(partition: str, input_path: str):
-    magic = 0xE0F5E1E2.to_bytes(4, 'little')
-    return find_file(input_path, partition, magic=magic, position=1024)
+    return find_file(
+        input_path, partition, magic=EROFS_MAGIC, position=EROFS_MAGIC_OFFSET
+    )
 
 
 def find_ext4_path(partition: str, input_path: str):
@@ -352,6 +355,34 @@ def extract_ext4(file_path: str, output_path: str):
     )
 
     # TODO: check for symlinks like the old code?
+
+
+def extract_apex(file_path: str, output_dir: str):
+    payload_name = 'apex_payload'
+    payload_image = f'{payload_name}.img'
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        with ZipFile(file_path) as apex:
+            if 'original_apex' in apex.namelist():
+                original_apex = apex.extract('original_apex', temp_dir)
+                with ZipFile(original_apex) as original:
+                    payload_path = original.extract(payload_image, temp_dir)
+            else:
+                payload_path = apex.extract(payload_image, temp_dir)
+
+        with open(payload_path, 'rb') as payload:
+            header = payload.read(EXT4_MAGIC_OFFSET + len(EXT4_MAGIC))
+
+        if header.startswith(EROFS_MAGIC, EROFS_MAGIC_OFFSET):
+            extract_erofs(payload_path, output_dir)
+        elif header.startswith(EXT4_MAGIC, EXT4_MAGIC_OFFSET):
+            extract_ext4(payload_path, output_dir)
+        else:
+            raise ValueError(
+                f'Unsupported APEX payload filesystem: {file_path}'
+            )
+
+    return path.join(output_dir, payload_name)
 
 
 def extract_zip(source: str, dump_dir: str):

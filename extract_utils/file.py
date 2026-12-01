@@ -36,6 +36,7 @@ from extract_utils.utils import (
 SEPARATORS = ';:|'
 SRC_REGEX = re.compile(rf'^([^{SEPARATORS}]+)')
 EXTRA_REGEX = re.compile(rf'([{SEPARATORS}])([^{SEPARATORS}]+)')
+APEX_PATH_REGEX = re.compile(rf'\w+/apex/[^/\s{SEPARATORS}]+')
 
 LIB_PARTS = ['lib']
 LIB_RFSA_PARTS = ['lib', 'rfsa']
@@ -58,6 +59,7 @@ class FileArgs(str, Enum):
     DISABLE_DEPS = 'DISABLE_DEPS'
     FIX_SONAME = 'FIX_SONAME'
     FIX_XML = 'FIX_XML'
+    REPLACE_APEX_PATHS = 'REPLACE_APEX_PATHS'
     STRIP_DEBUG_SECTIONS = 'STRIP_DEBUG_SECTIONS'
     OVERRIDES = 'OVERRIDES'
     PRESIGNED = 'PRESIGNED'
@@ -83,6 +85,7 @@ FILE_ARGS_TYPE_MAP: Dict[FileArgs, Union[Type[str], Type[List[Any]], bool]] = {
     FileArgs.DISABLE_DEPS: True,
     FileArgs.FIX_SONAME: True,
     FileArgs.FIX_XML: True,
+    FileArgs.REPLACE_APEX_PATHS: True,
     FileArgs.STRIP_DEBUG_SECTIONS: True,
     FileArgs.OVERRIDES: list,
     FileArgs.PRESIGNED: True,
@@ -97,12 +100,37 @@ FILE_ARGS_TYPE_MAP: Dict[FileArgs, Union[Type[str], Type[List[Any]], bool]] = {
 assert len(FileArgs) == len(FILE_ARGS_TYPE_MAP)
 
 
+def split_file_groups(lines: Iterable[str]) -> Iterator[List[str]]:
+    group: List[str] = []
+    for line in lines:
+        if group and line[:1].isspace() and is_valid_line(line):
+            group.append(line)
+            continue
+
+        if group:
+            yield group
+            group = []
+
+        apex_path = line.rstrip().partition('|')[0]
+        if APEX_PATH_REGEX.fullmatch(apex_path):
+            group.append(line)
+        else:
+            yield [line]
+
+    if group:
+        yield group
+
+
 class File:
-    def __init__(self, line: str):
+    def __init__(self, line: str, apex: Optional[File] = None):
         self.fixup_hash: Optional[str] = None
         self.hash: Optional[str] = None
         self.is_package = False
+        self.apex = apex
+        self.__apex_indent: Optional[str] = None
 
+        if apex is not None:
+            self.__apex_indent = line[: len(line) - len(line.lstrip())]
         line = line.strip()
 
         if line[0] == '-':
@@ -114,6 +142,8 @@ class File:
             raise ValueError(f'Failed to find source in {line}')
 
         self.src: str = src_regex_result[0]
+        if apex is not None:
+            self.src = f'{apex.partition}/{self.src}'
         self.dst: str = self.src
         self.has_dst = False
         self.args: Dict[FileArgs, List[str] | str | bool] = {}
@@ -121,6 +151,11 @@ class File:
         self.__parse_extras(line)
 
         self.__update()
+
+        if apex is not None and any(
+            part in ('', '.', '..') for part in self.src_parts
+        ):
+            raise ValueError(f'Invalid file path in APEX: {self.src}')
 
     def __update(self):
         self.src_parts = self.parts = self.dst.split('/')
@@ -165,6 +200,9 @@ class File:
         hashes_len = len(hashes)
         if hashes_len > 2:
             raise ValueError(f'Unexpected {hashes_len} hashes in {line}')
+
+        if self.apex is not None:
+            return
 
         file_hash = None
         file_fixup_hash = None
@@ -246,10 +284,13 @@ class File:
         return self
 
     def __str__(self) -> str:
-        line = ''
+        line = self.__apex_indent or ''
         if self.is_package:
             line += '-'
-        line += self.src
+        if self.__apex_indent is None:
+            line += self.src
+        else:
+            line += self.src.split('/', 1)[1]
         if self.has_dst:
             line += f':{self.dst}'
         for k, v in self.args.items():
@@ -607,13 +648,13 @@ class FileList:
 
         self.all_files.add(file)
 
-    def __add_line(self, line: str):
+    def __add_line(self, line: str, apex: Optional[File]):
         if not is_valid_line(line):
             self.__lines_or_files.append(line)
             return None
 
         # Postpone adding the files to be able to sort them based on dst
-        file = File(line)
+        file = File(line, apex)
         self.__lines_or_files.append(file)
 
         return file
@@ -629,12 +670,19 @@ class FileList:
 
             section = uncomment_line(lines[0])
 
-            for line in lines:
-                file = self.__add_line(line)
-                if file is None:
-                    continue
+            for group in split_file_groups(lines):
+                apex = None
+                if len(group) > 1:
+                    apex = File(group[0])
+                    if apex.has_dst or apex.args or apex.fixup_hash is not None:
+                        raise ValueError(f'Invalid APEX block header: {apex}')
+                    group = group[1:]
+                    self.__lines_or_files.append(apex)
 
-                files.append((section, file))
+                for line in group:
+                    file = self.__add_line(line, apex)
+                    if file is not None:
+                        files.append((section, file))
 
         files.sort(key=lambda f_s: f_s[1].dst)
 

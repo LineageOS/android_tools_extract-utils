@@ -11,10 +11,8 @@ from itertools import groupby
 from locale import LC_ALL, setlocale, strcoll
 from pathlib import Path
 
-
-def is_blob(line: str) -> bool:
-    line = line.strip()
-    return bool(line) and not line.startswith('#')
+from extract_utils.file import split_file_groups
+from extract_utils.utils import is_valid_line
 
 
 def get_source_file_name(line: str) -> str:
@@ -85,7 +83,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     sort_key = cmp_to_key(
-        lambda x, y: strcoll_extract_utils(x, y, args.dir_first)
+        lambda x, y: strcoll_extract_utils(x.strip(), y.strip(), args.dir_first)
     )
 
     for file in args.files:
@@ -94,14 +92,20 @@ if __name__ == '__main__':
             continue
 
         with open(file, 'r', encoding='utf-8') as f:
-            sections = groupby(f.readlines(), is_blob)
+            lines = f.read().split('\n')
 
-        ordered_sections = []
-        for sort, section in sections:
+        ordered_lines = []
+        for sort, section in groupby(lines, is_valid_line):
             if sort:
-                ordered_sections.append(''.join(sorted(section, key=sort_key)))
+                groups = sorted(
+                    split_file_groups(section),
+                    key=lambda group: sort_key(group[0]),
+                )
+                for header, *files in groups:
+                    ordered_lines.append(header.lstrip())
+                    ordered_lines.extend(sorted(files, key=sort_key))
             else:
-                ordered_sections.append(''.join(section))
+                ordered_lines.extend(section)
 
         with open(file, 'w', encoding='utf-8') as f:
-            f.write(''.join(ordered_sections))
+            f.write('\n'.join(ordered_lines))
