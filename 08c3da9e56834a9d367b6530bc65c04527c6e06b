@@ -52,6 +52,24 @@
       "parentUuid": "96f65e90_7220aef5",
       "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "20e5736a_bd29e53c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-04T22:46:27Z",
+      "side": 1,
+      "message": "```\ndiff --git a/proprietary-files.txt b/proprietary-files.txt\nindex 57ace89a..8ef643da 100644\n--- a/proprietary-files.txt\n+++ b/proprietary-files.txt\n@@ -12,17 +12,16 @@ vendor/etc/mixer_usb_gray.xml\n vendor/etc/mixer_usb_white.xml\n \n # Audio - Effects\n+vendor/apex/com.android.hardware.audio.exynos.apex\n+ lib64/libSamsungPostProcessConvertor.so\n+ lib64/lib_SamsungRec_07010.so\n+ lib64/lib_SoundAlive_SRC384_ver330.so\n+ lib64/lib_soundaliveresampler.so\n vendor/lib64/libprofileparamstorage.so\n vendor/lib64/libsecaudiocoreutils.so\n vendor/lib64/libsecaudioinfo.so\n vendor/lib64/soundfx/libaudioeffectoffload.so\n \n-# Audio - Effects - from a54x - A546BXXUJFZE9\n-vendor/lib64/libSamsungPostProcessConvertor.so|2c1a5325c85a15e3c27d6b985ae37dc809d01a13\n-vendor/lib64/lib_SamsungRec_07010.so|48fb941f1ab8f1ec4c7e19ab39449555e2a6d902\n-vendor/lib64/lib_SoundAlive_SRC384_ver330.so|b5c51bc10e235e0b1ab460c5c5ea7e216f1b66c7\n-vendor/lib64/lib_soundaliveresampler.so|05aa14149b410204d40f755394081b388eff072b\n-\n # Audio - Effects - Dolby - Configuration\n vendor/etc/dolby/dax-default.xml\n ```",
+      "parentUuid": "c218ab6e_cefadc67",
+      "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
