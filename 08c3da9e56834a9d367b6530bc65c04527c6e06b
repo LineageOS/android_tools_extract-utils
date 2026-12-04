@@ -88,6 +88,24 @@
       "parentUuid": "20e5736a_bd29e53c",
       "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c916004a_85e8eddd",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-04T22:58:39Z",
+      "side": 1,
+      "message": "Honestly, I don\u0027t see how that\u0027s better. Could you enlighten me on why you prefer that over this change? If you really want to go with your change, then please let\u0027s not require moving the blobs at least. We can auto determine the partition where the blobs should land based on the APEX path.",
+      "parentUuid": "d89c0287_8e309c3f",
+      "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
