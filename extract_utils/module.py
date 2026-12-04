@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import os
 import tempfile
+from contextlib import nullcontext
 from enum import Enum
 from functools import partial
 from os import path
-from typing import Any, Callable, Iterable, List, Optional, Set
+from typing import Any, Callable, ContextManager, Iterable, List, Optional, Set
 
 from extract_utils.extract import (
     convert_dict_extract_fns,
@@ -51,7 +52,7 @@ from extract_utils.postprocess import (
     postprocess_fn_type,
 )
 from extract_utils.prohibited_files import check_prohibited_file
-from extract_utils.source import DiskSource, Source
+from extract_utils.source import DiskSource, Source, create_apex_source
 from extract_utils.tools import android_root
 from extract_utils.utils import (
     Color,
@@ -265,6 +266,38 @@ class ProprietaryFile:
 
     def get_partitions(self) -> Set[str]:
         return self.file_list.partitions
+
+    def create_source(self, source: Source) -> ContextManager[Source]:
+        return nullcontext(source)
+
+
+class ApexProprietaryFile(ProprietaryFile):
+    def __init__(
+        self,
+        file_list_path: str,
+        apex_path: str,
+        *args: Any,
+        **kwargs: Any,
+    ):
+        super().__init__(file_list_path, *args, **kwargs)
+
+        self.apex_path = apex_path
+
+    def parse(self):
+        super().parse()
+
+        for file in self.file_list.all_files:
+            if not file.has_dst:
+                raise ValueError(
+                    f'{file.src}: files from an APEX need a destination'
+                )
+
+    def get_partitions(self) -> Set[str]:
+        apex_partition = self.apex_path.split('/', 1)[0]
+        return {apex_partition}
+
+    def create_source(self, source: Source) -> ContextManager[Source]:
+        return create_apex_source(source, self.apex_path)
 
 
 class VirtualPropertietaryFile(ProprietaryFile):
@@ -588,6 +621,23 @@ class ExtractUtilsModule:
         file_list_path = self.proprietary_file_path(file_list_name)
         proprietary_file = GeneratedProprietaryFile(
             file_list_path,
+            *args,
+            **kwargs,
+        )
+        self.proprietary_files.append(proprietary_file)
+        return proprietary_file
+
+    def add_apex_proprietary_file(
+        self,
+        file_list_name: str,
+        apex_path: str,
+        *args: Any,
+        **kwargs: Any,
+    ):
+        file_list_path = self.proprietary_file_path(file_list_name)
+        proprietary_file = ApexProprietaryFile(
+            file_list_path,
+            apex_path,
             *args,
             **kwargs,
         )
@@ -1136,19 +1186,20 @@ class ExtractUtilsModule:
             is_firmware = proprietary_file.kind is ProprietaryFileType.FIRMWARE
             vendor_path = self.proprietary_file_vendor_path(proprietary_file)
 
-            for file in proprietary_file.file_list.files:
-                copied = self.process_file(
-                    file,
-                    source,
-                    backup_source,
-                    vendor_path,
-                    is_firmware,
-                    kang,
-                    allow_prohibited_files=allow_prohibited_files,
-                )
+            with proprietary_file.create_source(source) as file_source:
+                for file in proprietary_file.file_list.files:
+                    copied = self.process_file(
+                        file,
+                        file_source,
+                        backup_source,
+                        vendor_path,
+                        is_firmware,
+                        kang,
+                        allow_prohibited_files=allow_prohibited_files,
+                    )
 
-                if not copied:
-                    all_copied = False
+                    if not copied:
+                        all_copied = False
 
         return all_copied
 

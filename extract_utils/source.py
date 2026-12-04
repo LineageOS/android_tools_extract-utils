@@ -22,12 +22,18 @@ from extract_utils.args import ArgsSource
 from extract_utils.extract import (
     ExtractCtx,
     apply_incremental_chain,
+    extract_apex,
     extract_dump,
     extract_image_file,
     reconstruct_firmware_images,
 )
 from extract_utils.file import File, FileArgs
-from extract_utils.utils import run_cmd, urlretrieve_resume
+from extract_utils.utils import (
+    Color,
+    color_print,
+    run_cmd,
+    urlretrieve_resume,
+)
 
 
 class SourceCtx:
@@ -263,6 +269,66 @@ class DiskSource(Source):
                 file_rel_paths.append(file_rel_path)
 
         return file_rel_paths
+
+
+class ApexSource(DiskSource):
+    def __init__(self, source: Source, apex_path: str, dump_dir: str):
+        super().__init__(dump_dir)
+
+        self.__source = source
+        self.__apex_path = apex_path
+        self.__extracted: Optional[bool] = None
+
+    def __extract(self) -> bool:
+        apex_name = path.basename(self.__apex_path)
+
+        with tempfile.TemporaryDirectory() as apex_dir:
+            apex_file_path = path.join(apex_dir, apex_name)
+
+            if not self.__source.copy_file_to_path(
+                File(self.__apex_path),
+                apex_file_path,
+            ):
+                color_print(
+                    f'{self.__apex_path}: APEX not found',
+                    color=Color.RED,
+                )
+                return False
+
+            extract_apex(apex_file_path, self.dump_dir)
+
+        return True
+
+    def __ensure_extracted(self) -> bool:
+        if self.__extracted is None:
+            self.__extracted = self.__extract()
+
+        return self.__extracted
+
+    def _copy_firmware(self, file: File, target_file_path: str) -> bool:
+        return False
+
+    def _copy_file_path(
+        self,
+        file_path: str,
+        target_file_path: str,
+    ) -> bool:
+        if not self.__ensure_extracted():
+            return False
+
+        return super()._copy_file_path(file_path, target_file_path)
+
+    def _list_sub_path_file_rel_paths(self, sub_path: str) -> List[str]:
+        if not self.__ensure_extracted():
+            return []
+
+        return super()._list_sub_path_file_rel_paths(sub_path)
+
+
+@contextmanager
+def create_apex_source(source: Source, apex_path: str):
+    with tempfile.TemporaryDirectory() as dump_dir:
+        yield ApexSource(source, apex_path, dump_dir)
 
 
 def create_disk_source(dump_dir: str, extract_ctx: ExtractCtx):

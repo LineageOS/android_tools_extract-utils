@@ -24,6 +24,9 @@ from extract_utils.lp import LpImage
 from extract_utils.sparse_img import SPARSE_HEADER_MAGIC, unsparse_images
 from extract_utils.tools import (
     brotli_path,
+    deapexer_path,
+    debugfs_static_path,
+    fsck_erofs_path,
     ota_extractor_path,
     sdat2img_path,
 )
@@ -352,6 +355,21 @@ def extract_ext4(file_path: str, output_path: str):
     )
 
     # TODO: check for symlinks like the old code?
+
+
+def extract_apex(file_path: str, output_dir: str):
+    run_cmd(
+        [
+            deapexer_path,
+            '--debugfs_path',
+            debugfs_static_path,
+            '--fsckerofs_path',
+            fsck_erofs_path,
+            'extract',
+            file_path,
+            output_dir,
+        ]
+    )
 
 
 def extract_zip(source: str, dump_dir: str):
