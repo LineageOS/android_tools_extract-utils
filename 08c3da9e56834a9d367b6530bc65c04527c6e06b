@@ -70,6 +70,24 @@
       "parentUuid": "c218ab6e_cefadc67",
       "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d89c0287_8e309c3f",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 17257
+      },
+      "writtenOn": "2026-12-04T22:52:24Z",
+      "side": 1,
+      "message": "https://review.lineageos.org/c/LineageOS/android_tools_extract-utils/+/517059",
+      "parentUuid": "20e5736a_bd29e53c",
+      "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
