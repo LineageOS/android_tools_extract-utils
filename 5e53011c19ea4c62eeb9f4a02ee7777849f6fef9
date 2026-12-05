@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e868237b_97cdd891",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3917
+      },
+      "writtenOn": "2026-12-05T17:27:28Z",
+      "side": 1,
+      "message": "rust_prebuilt_dylib could then also be dropped",
+      "revId": "5e53011c19ea4c62eeb9f4a02ee7777849f6fef9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
