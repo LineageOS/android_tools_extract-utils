@@ -106,6 +106,24 @@
       "parentUuid": "d89c0287_8e309c3f",
       "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "27739294_e77fd339",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 17257
+      },
+      "writtenOn": "2026-12-05T00:30:20Z",
+      "side": 1,
+      "message": "Why would we auto-determine? You\u0027re moving the files out of an APEX into the vendor partition. The APEX has no partition part inside it, so auto-assigning one is ambiguous.\n\nAnd, for the downsides of the approach in this change:\n\n1. The format of the proprietary-files.txt file changes, so anything depending on that format would break.\n2. The apex now cannot carry any flags because of the regex.\n3. A comment or blank line inside the sub-files ends that block.\n4. Hashes don\u0027t work on the inner files.\n5. Pinning doesn\u0027t work on the inner files.\n6. The partition prefix is made up (as I mentioned before).",
+      "parentUuid": "c916004a_85e8eddd",
+      "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
