@@ -124,6 +124,24 @@
       "parentUuid": "c916004a_85e8eddd",
       "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e32e2b6e_6de39251",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-05T12:24:27Z",
+      "side": 1,
+      "message": "\u003e Why would we auto-determine?\n\nTo avoid manual moving which will happen absolutely every time. It\u0027s just extra clutter in the list. It would be better if we put extracted blobs in the same partition as the APEX, since that will be the case basically every time. We can still move those to other partitions if someone would need to.",
+      "parentUuid": "27739294_e77fd339",
+      "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
