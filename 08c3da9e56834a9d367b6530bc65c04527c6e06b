@@ -142,6 +142,23 @@
       "parentUuid": "27739294_e77fd339",
       "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1224999b_0cb31472",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 16185
+      },
+      "writtenOn": "2026-12-06T23:31:57Z",
+      "side": 1,
+      "message": "Leaving to cosmin",
+      "revId": "08c3da9e56834a9d367b6530bc65c04527c6e06b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
