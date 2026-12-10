@@ -29,6 +29,10 @@ libs_proto_6_33_5 = (
     'libprotobuf-cpp-lite-6.33.5',
     'libprotobuf-cpp-full-6.33.5',
 )
+libs_proto_6_33_5_absl20260526 = (
+    'libprotobuf-cpp-lite-6.33.5-absl20260526',
+    'libprotobuf-cpp-full-6.33.5-absl20260526',
+)
 libs_proto_21_12 = ('libprotobuf-cpp-lite-21.12', 'libprotobuf-cpp-full-21.12')
 libs_proto_unversioned = ('libprotobuf-cpp-lite', 'libprotobuf-cpp-full')
 
@@ -68,14 +72,19 @@ def lib_fixup_remove_proto_version_suffix(
     *args: Any,
     **kwargs: Any,
 ):
-    return lib.rsplit('-', 1)[0]
+    for unversioned_lib in libs_proto_unversioned:
+        if lib.startswith(f'{unversioned_lib}-'):
+            return unversioned_lib
+
+    assert False
 
 
 lib_fixups: lib_fixups_user_type = {
     libs_clang_rt_ubsan: lib_fixup_remove_arch_suffix,
     libs_proto_3_9_1: lib_fixup_vendorcompat,
     libs_proto_4_25_8: lib_fixup_vendorcompat,
-    libs_proto_6_33_5: lib_fixup_remove_proto_version_suffix,
+    libs_proto_6_33_5: lib_fixup_vendorcompat,
+    libs_proto_6_33_5_absl20260526: lib_fixup_remove_proto_version_suffix,
     libs_proto_21_12: lib_fixup_vendorcompat,
     libs_proto_unversioned: lib_fixup_vendorcompat,
 }
