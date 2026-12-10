@@ -34,6 +34,24 @@
       "parentUuid": "0d1195b4_951279a5",
       "revId": "cb1891793d55bc15f1b5b0ee9a2490c819f60d0f",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "817b4532_301e5416",
+        "filename": "extract_utils/fixups_lib.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 10067
+      },
+      "writtenOn": "2026-12-10T10:57:37Z",
+      "side": 0,
+      "message": "that doesn\u0027t work for libprotobuf-cpp-lite-6.33.5 tho.",
+      "parentUuid": "40c77cc5_1c71b94b",
+      "revId": "cb1891793d55bc15f1b5b0ee9a2490c819f60d0f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
