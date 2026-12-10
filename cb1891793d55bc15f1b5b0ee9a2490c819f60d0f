@@ -16,6 +16,24 @@
       "message": "we could do `return lib.removeprefix(\"libprotobuf-cpp-lite-\").removeprefix(\"libprotobuf-cpp-full-\")` here.",
       "revId": "cb1891793d55bc15f1b5b0ee9a2490c819f60d0f",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "40c77cc5_1c71b94b",
+        "filename": "extract_utils/fixups_lib.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 36366
+      },
+      "writtenOn": "2026-12-10T10:53:33Z",
+      "side": 0,
+      "message": "went with rsplit(\u0027-\u0027, 2) instead",
+      "parentUuid": "0d1195b4_951279a5",
+      "revId": "cb1891793d55bc15f1b5b0ee9a2490c819f60d0f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
