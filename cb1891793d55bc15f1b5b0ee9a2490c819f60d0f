@@ -88,6 +88,24 @@
       "parentUuid": "ccb9ff73_f367accf",
       "revId": "cb1891793d55bc15f1b5b0ee9a2490c819f60d0f",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "bcfe7eff_677e2f20",
+        "filename": "extract_utils/fixups_lib.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 10067
+      },
+      "writtenOn": "2026-12-11T20:15:10Z",
+      "side": 0,
+      "message": "oh it was the other way around, we want suffix gone...sad.",
+      "parentUuid": "36a8e87b_55a1b6ef",
+      "revId": "cb1891793d55bc15f1b5b0ee9a2490c819f60d0f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
